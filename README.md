@@ -19,6 +19,16 @@ Yerelde denemek için: `npx serve .` (ES module kullandığı için `file://` il
 - **Katıl:** aynı koda bağlanan tarayıcılar birbirini bulur. 12 sn içinde kimse yanıt vermezse "oda bulunamadı" denir. Oda sahibinin sayfası açık olmalıdır.
 - Oda durumu sunucuda tutulmaz; herkes çıkınca oda kaybolur.
 
+## Sesli / görüntülü sohbet ve ekran paylaşımı
+
+Oda içindeki üç düğmeyle mikrofon, kamera ve ekran paylaşımı ayrı ayrı açılıp kapanır.
+Akışlar da WebRTC ile doğrudan eşler arasında gider. Bir görüntüye tıklayınca büyür.
+
+- Mikrofon/kamera için sayfa **HTTPS** (GitHub Pages uygundur) veya `localhost` üzerinde açılmalıdır.
+- Ekran paylaşımı telefon tarayıcılarının çoğunda desteklenmez; düğme otomatik gizlenir.
+- Ekranla birlikte sistem sesi yalnızca Chrome/Edge'de ve paylaşım penceresinde "ses paylaş" seçiliyse gider.
+- Mesh yapısında herkes herkese akış gönderir; kamera açık 5-6 kişiden sonra bant genişliği/CPU zorlanır.
+
 ## Notlar
 
 - `app.js` içindeki `APP_ID` değerini kendi benzersiz adınla değiştir (başkalarının odalarıyla karışmasın).

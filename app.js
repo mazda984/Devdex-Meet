@@ -11,6 +11,10 @@ let sendHello = null;
 let joinTimer;
 let activeRoom = null;
 let toastTimer;
+let mediaAction = null;
+const MEDIA_TYPES = ["mic", "cam", "screen"];
+const MEDIA_ICON = { mic: "🎙", cam: "📷", screen: "🖥" };
+const local = { mic: null, cam: null, screen: null };
 
 function setConnection(label, online = false) {
   const status = $("#connection-state");
@@ -52,7 +56,8 @@ function connectRoom(code, roomName, creator) {
   const chatAction = trysteroRoom.makeAction("chat");
   sendHello = sendHelloAction;
   sendChat = chatAction;
-  activeRoom = { code, name: roomName, members: new Map(), started: creator };
+  mediaAction = trysteroRoom.makeAction("media");
+  activeRoom = { code, name: roomName, members: new Map(), started: creator, media: new Map() };
   if (creator) startRoom();
 
   sendHelloAction.onMessage((data, ctx) => {
@@ -73,13 +78,30 @@ function connectRoom(code, roomName, creator) {
     const name = activeRoom.members.get(ctx.peerId) || "Katılımcı";
     appendMessage(ctx.peerId, name, String(data.text || "").slice(0, 500), false, Number(data.time) || Date.now());
   });
+  mediaAction.onMessage((data, ctx) => {
+    if (!activeRoom || !data || !MEDIA_TYPES.includes(data.type)) return;
+    setRemoteMedia(ctx.peerId, data.type, !!data.on);
+    if (!data.on) removeTile(ctx.peerId + ":" + data.type);
+  });
+  trysteroRoom.onPeerStream((stream, ctx) => {
+    const type = ctx.metadata?.type;
+    if (!activeRoom || !MEDIA_TYPES.includes(type)) return;
+    setRemoteMedia(ctx.peerId, type, true);
+    addRemoteStream(ctx.peerId, type, stream);
+  });
   trysteroRoom.onPeerJoin(({ peerId }) => {
     if (activeRoom?.started) sendHelloAction.send({ name: window.meetUsername, room: activeRoom.name }, { target: peerId });
+    // Sonradan katılana açık olan akışlarımı gönder
+    MEDIA_TYPES.forEach((type) => {
+      if (local[type]) trysteroRoom.addStream(local[type], { target: peerId, metadata: { type } }).catch(() => {});
+    });
     updateRoomState();
   });
   trysteroRoom.onPeerLeave(({ peerId }) => {
     if (!activeRoom) return;
     activeRoom.members.delete(peerId);
+    activeRoom.media.delete(peerId);
+    MEDIA_TYPES.forEach((type) => removeTile(peerId + ":" + type));
     renderPeople();
   });
   trysteroRoom.onError?.((error) => console.warn("Trystero", error));
@@ -110,7 +132,8 @@ function renderPeople() {
   if (!activeRoom?.started) return;
   const list = $("#people-list");
   list.replaceChildren();
-  const all = [{ name: window.meetUsername || "Katılımcı", self: true }, ...[...activeRoom.members.values()].map((name) => ({ name }))];
+  const selfMedia = new Set(MEDIA_TYPES.filter((t) => local[t]));
+  const all = [{ name: window.meetUsername || "Katılımcı", self: true, media: selfMedia }, ...[...activeRoom.members.entries()].map(([id, name]) => ({ name, media: activeRoom.media.get(id) || new Set() }))];
   all.forEach((person) => {
     const row = document.createElement("div");
     row.className = "person";
@@ -121,6 +144,12 @@ function renderPeople() {
     name.className = "person-name";
     name.textContent = person.name;
     row.append(avatar, name);
+    if (person.media.size) {
+      const icons = document.createElement("span");
+      icons.className = "person-media";
+      icons.textContent = MEDIA_TYPES.filter((t) => person.media.has(t)).map((t) => MEDIA_ICON[t]).join("");
+      row.append(icons);
+    }
     if (person.self) {
       const tag = document.createElement("span");
       tag.className = "person-tag";
@@ -131,6 +160,103 @@ function renderPeople() {
   });
   updateRoomState();
 }
+function setRemoteMedia(peerId, type, on) {
+  if (!activeRoom) return;
+  const set = activeRoom.media.get(peerId) || new Set();
+  if (on) set.add(type); else set.delete(type);
+  activeRoom.media.set(peerId, set);
+  renderPeople();
+}
+function refreshStage() {
+  const stage = $("#stage");
+  const has = stage.children.length > 0;
+  stage.classList.toggle("hidden", !has);
+  roomView.classList.toggle("with-stage", has);
+}
+function removeTile(key) {
+  const stage = $("#stage");
+  stage.querySelectorAll("[data-key]").forEach((el) => { if (el.dataset.key === key) el.remove(); });
+  $("#audio-sink").querySelectorAll("[data-key]").forEach((el) => { if (el.dataset.key === key) el.remove(); });
+  refreshStage();
+}
+function addTile(key, type, stream, label, isLocal) {
+  removeTile(key);
+  if (type === "mic") {
+    if (isLocal) return; // kendi sesini çalma
+    const audio = document.createElement("audio");
+    audio.dataset.key = key;
+    audio.autoplay = true;
+    audio.srcObject = stream;
+    $("#audio-sink").append(audio);
+    audio.play?.().catch(() => {});
+    return;
+  }
+  const tile = document.createElement("div");
+  tile.className = "tile " + type + (isLocal ? " local" : "");
+  tile.dataset.key = key;
+  const video = document.createElement("video");
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = isLocal;
+  video.srcObject = stream;
+  const tag = document.createElement("span");
+  tag.className = "tile-label";
+  tag.textContent = label;
+  tile.append(video, tag);
+  tile.addEventListener("click", () => tile.classList.toggle("focus"));
+  $("#stage").append(tile);
+  video.play?.().catch(() => {});
+  refreshStage();
+}
+function addRemoteStream(peerId, type, stream) {
+  const name = activeRoom?.members.get(peerId) || "Katılımcı";
+  const key = peerId + ":" + type;
+  addTile(key, type, stream, type === "screen" ? name + " · ekran" : name, false);
+  stream.addEventListener("removetrack", () => { if (!stream.getTracks().length) removeTile(key); });
+  stream.addEventListener("inactive", () => removeTile(key));
+}
+function setButton(type, on) {
+  const btn = $({ mic: "#btn-mic", cam: "#btn-cam", screen: "#btn-screen" }[type]);
+  btn.classList.toggle("on", on);
+  btn.setAttribute("aria-pressed", String(on));
+}
+async function startMedia(type) {
+  if (!trysteroRoom || local[type]) return;
+  let stream;
+  try {
+    if (type === "mic") stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (type === "cam") stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } } });
+    if (type === "screen") stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+  } catch (error) {
+    if (error?.name === "NotAllowedError") showToast("İzin verilmedi");
+    else if (error?.name === "NotFoundError") showToast(type === "mic" ? "Mikrofon bulunamadı" : "Kamera bulunamadı");
+    else showToast("Başlatılamadı: " + (error?.name || "hata"));
+    return;
+  }
+  if (!trysteroRoom) { stream.getTracks().forEach((t) => t.stop()); return; }
+  local[type] = stream;
+  setButton(type, true);
+  stream.getTracks().forEach((track) => track.addEventListener("ended", () => stopMedia(type)));
+  try { await trysteroRoom.addStream(stream, { metadata: { type } }); }
+  catch (error) { console.warn("addStream", error); }
+  mediaAction?.send({ type, on: true });
+  if (type !== "mic") addTile("self:" + type, type, stream, type === "screen" ? "Ekranın" : "Sen", true);
+  renderPeople();
+}
+function stopMedia(type, silent = false) {
+  const stream = local[type];
+  if (!stream) return;
+  local[type] = null;
+  setButton(type, false);
+  if (!silent && trysteroRoom) {
+    try { trysteroRoom.removeStream(stream); } catch {}
+    mediaAction?.send({ type, on: false });
+  }
+  stream.getTracks().forEach((t) => t.stop());
+  removeTile("self:" + type);
+  if (!silent) renderPeople();
+}
+function toggleMedia(type) { return local[type] ? stopMedia(type) : startMedia(type); }
 function appendMessage(id, name, text, own, time = Date.now()) {
   const container = $("#chat-messages");
   container.querySelector(".chat-empty")?.remove();
@@ -160,6 +286,11 @@ function appendMessage(id, name, text, own, time = Date.now()) {
 }
 function leaveView() {
   clearTimeout(joinTimer);
+  MEDIA_TYPES.forEach((type) => stopMedia(type, true));
+  mediaAction = null;
+  $("#stage").replaceChildren();
+  $("#audio-sink").replaceChildren();
+  refreshStage();
   try { trysteroRoom?.leave(); } catch {}
   trysteroRoom = null;
   sendChat = null;
@@ -208,4 +339,9 @@ $("#chat-form").addEventListener("submit", (event) => {
   input.value = "";
   input.focus();
 });
+$("#btn-mic").addEventListener("click", () => toggleMedia("mic"));
+$("#btn-cam").addEventListener("click", () => toggleMedia("cam"));
+$("#btn-screen").addEventListener("click", () => toggleMedia("screen"));
+if (!navigator.mediaDevices?.getDisplayMedia) $("#btn-screen").classList.add("unsupported");
+if (!navigator.mediaDevices?.getUserMedia) { $("#btn-mic").classList.add("unsupported"); $("#btn-cam").classList.add("unsupported"); }
 setConnection("Hazır", true);

@@ -33,6 +33,13 @@
     </section>
     <section id="room-view" class="room-view hidden">
       <div class="room-header"><button id="leave-button" class="back-button" aria-label="Odalara dön">←</button><div class="room-title-wrap"><div class="room-heading-line"><span class="live-pill"><i></i> CANLI</span><h1 id="room-title">Oda</h1></div><div class="room-subtitle"><span id="room-code-display"></span><button id="copy-code" class="copy-button">Kodu kopyala</button></div></div><div class="online-count"><span class="state-dot"></span><strong id="participant-count">1</strong><span>katılımcı</span></div></div>
+      <div class="call-bar" role="toolbar" aria-label="Arama kontrolleri">
+        <button id="btn-mic" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Mikrofon</span></button>
+        <button id="btn-cam" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3zM16 11l5-3v8l-5-3"/></svg><span>Kamera</span></button>
+        <button id="btn-screen" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>Ekran paylaş</span></button>
+      </div>
+      <div id="stage" class="stage hidden" aria-live="polite"></div>
+      <div id="audio-sink" class="sr-only"></div>
       <div class="room-body"><aside class="people-panel"><div class="panel-label">ODADAKİLER <span id="people-count">1</span></div><div id="people-list" class="people-list"></div><div class="peer-status"><span class="state-dot"></span><span id="peer-status-text">Bağlantı kuruluyor</span></div></aside><section class="chat-panel"><div id="chat-messages" class="chat-messages" aria-live="polite"><div class="chat-empty"><div class="chat-empty-icon">✳</div><strong>Sohbet başladı</strong><span>İlk mesajı sen gönder.</span></div></div><form id="chat-form" class="chat-form"><input id="chat-input" maxlength="500" placeholder="Mesajını yaz…" autocomplete="off" aria-label="Mesajın"/><button type="submit" aria-label="Mesaj gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1zM12 13l7-8"/></svg></button></form><div class="chat-footnote">Enter ile gönder <span>·</span> Uçtan uca, eşler arası</div></section></div>
       <p id="room-error" class="error-line room-error" role="status"></p>
     </section>
