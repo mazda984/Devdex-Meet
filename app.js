@@ -1,17 +1,17 @@
 const $ = (selector) => document.querySelector(selector);
 const lobbyView = $("#lobby");
 const roomView = $("#room-view");
-const peers = new Map();
-const pendingIce = new Map();
-let socket;
-let selfId = "";
+import { joinRoom } from "https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm";
+
+const APP_ID = "devdex-meet.github-pages";
+const JOIN_TIMEOUT_MS = 12000;
+let trysteroRoom = null;
+let sendChat = null;
+let sendHello = null;
+let joinTimer;
 let activeRoom = null;
 let toastTimer;
 
-function send(payload) {
-  if (!socket) return false;
-  try { socket.send(payload); return true; } catch { return false; }
-}
 function setConnection(label, online = false) {
   const status = $("#connection-state");
   if (status) status.textContent = label;
@@ -30,23 +30,64 @@ function initials(name) {
 function safeName(value) {
   return String(value || "Katılımcı").replace(/[<>\u0000-\u001f]/g, "").slice(0, 36) || "Katılımcı";
 }
-function requestJoin(code) {
-  const displayName = safeName($("#display-name").value.trim());
+function codeFor() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return [...bytes].map((b) => chars[b % chars.length]).join("");
+}
+function getDisplayName() {
+  const raw = $("#display-name").value.trim();
   $("#lobby-error").textContent = "";
-  if (!$("#display-name").value.trim()) {
+  if (!raw) {
     $("#lobby-error").textContent = "Sohbette görünecek adını yaz.";
     $("#display-name").focus();
-    return;
+    return null;
   }
-  window.meetUsername = displayName;
-  if (!send({ type: "join-room", code, displayName })) $("#lobby-error").textContent = "Bağlantı henüz hazır değil.";
+  window.meetUsername = safeName(raw).slice(0, 24);
+  return window.meetUsername;
 }
-function startRoom(data) {
-  activeRoom = { code: data.code, name: safeName(data.name), members: new Map() };
-  selfId = data.self;
-  data.peers.forEach((person) => activeRoom.members.set(person.id, safeName(person.name)));
+function connectRoom(code, roomName, creator) {
+  trysteroRoom = joinRoom({ appId: APP_ID }, code);
+  const sendHelloAction = trysteroRoom.makeAction("hello");
+  const chatAction = trysteroRoom.makeAction("chat");
+  sendHello = sendHelloAction;
+  sendChat = chatAction;
+  activeRoom = { code, name: roomName, members: new Map(), started: creator };
+  if (creator) startRoom();
+
+  sendHelloAction.onMessage((data, ctx) => {
+    if (!activeRoom || !data || typeof data !== "object") return;
+    activeRoom.members.set(ctx.peerId, safeName(data.name));
+    if (!activeRoom.started) {
+      activeRoom.name = safeName(data.room);
+      activeRoom.started = true;
+      clearTimeout(joinTimer);
+      startRoom();
+      sendHelloAction.send({ name: window.meetUsername, room: activeRoom.name });
+    } else {
+      renderPeople();
+    }
+  });
+  chatAction.onMessage((data, ctx) => {
+    if (!activeRoom?.started || !data || typeof data !== "object") return;
+    const name = activeRoom.members.get(ctx.peerId) || "Katılımcı";
+    appendMessage(ctx.peerId, name, String(data.text || "").slice(0, 500), false, Number(data.time) || Date.now());
+  });
+  trysteroRoom.onPeerJoin(({ peerId }) => {
+    if (activeRoom?.started) sendHelloAction.send({ name: window.meetUsername, room: activeRoom.name }, { target: peerId });
+    updateRoomState();
+  });
+  trysteroRoom.onPeerLeave(({ peerId }) => {
+    if (!activeRoom) return;
+    activeRoom.members.delete(peerId);
+    renderPeople();
+  });
+  trysteroRoom.onError?.((error) => console.warn("Trystero", error));
+  updateRoomState();
+}
+function startRoom() {
   $("#room-title").textContent = activeRoom.name;
-  $("#room-code-display").textContent = data.code;
+  $("#room-code-display").textContent = activeRoom.code;
   $("#chat-messages").replaceChildren();
   const empty = document.createElement("div");
   empty.className = "chat-empty";
@@ -56,25 +97,20 @@ function startRoom(data) {
   lobbyView.classList.add("hidden");
   roomView.classList.remove("hidden");
   renderPeople();
-  data.peers.forEach((person) => createPeer(person, true));
   $("#chat-input").focus();
 }
 function updateRoomState() {
-  if (!activeRoom) return;
+  if (!activeRoom?.started) return;
   const count = activeRoom.members.size + 1;
   $("#participant-count").textContent = String(count);
   $("#people-count").textContent = String(count);
-  const open = [...peers.values()].filter((p) => p.channel?.readyState === "open").length;
-  const status = $("#peer-status-text");
-  if (count === 1) status.textContent = "Katılımcılar bekleniyor";
-  else if (open === count - 1) status.textContent = "Eşler arası bağlantı kuruldu";
-  else status.textContent = "WebRTC bağlantısı kuruluyor";
+  $("#peer-status-text").textContent = count === 1 ? "Katılımcılar bekleniyor" : "Eşler arası bağlantı kuruldu";
 }
 function renderPeople() {
-  if (!activeRoom) return;
+  if (!activeRoom?.started) return;
   const list = $("#people-list");
   list.replaceChildren();
-  const all = [{ id: selfId, name: window.meetUsername || "Katılımcı", self: true }, ...[...activeRoom.members.entries()].map(([id, name]) => ({ id, name }))];
+  const all = [{ name: window.meetUsername || "Katılımcı", self: true }, ...[...activeRoom.members.values()].map((name) => ({ name }))];
   all.forEach((person) => {
     const row = document.createElement("div");
     row.className = "person";
@@ -94,68 +130,6 @@ function renderPeople() {
     list.append(row);
   });
   updateRoomState();
-}
-function removePeer(id) {
-  const entry = peers.get(id);
-  if (entry) entry.pc.close();
-  peers.delete(id);
-  pendingIce.delete(id);
-}
-function createPeer(person, initiator) {
-  if (!activeRoom || person.id === selfId || peers.has(person.id)) return;
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }] });
-  const entry = { pc, channel: null };
-  peers.set(person.id, entry);
-  pendingIce.set(person.id, []);
-  const attachChannel = (channel) => {
-    entry.channel = channel;
-    channel.onopen = updateRoomState;
-    channel.onclose = updateRoomState;
-    channel.onmessage = (event) => {
-      let message;
-      try { message = JSON.parse(event.data); } catch { return; }
-      if (message.type === "chat") appendMessage(person.id, person.name, String(message.text || "").slice(0, 500), false, message.time || Date.now());
-    };
-    updateRoomState();
-  };
-  pc.onicecandidate = (event) => {
-    if (event.candidate) send({ type: "signal", to: person.id, data: { candidate: event.candidate.toJSON() } });
-  };
-  pc.ondatachannel = (event) => attachChannel(event.channel);
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "failed" || pc.connectionState === "closed") updateRoomState();
-  };
-  if (initiator) {
-    attachChannel(pc.createDataChannel("devdex-chat", { ordered: true }));
-    pc.createOffer().then((offer) => pc.setLocalDescription(offer)).then(() => {
-      if (activeRoom && peers.get(person.id) === entry) send({ type: "signal", to: person.id, data: { description: pc.localDescription.toJSON() } });
-    }).catch(() => { if (activeRoom) $("#room-error").textContent = "Bir eş bağlantısı başlatılamadı."; });
-  }
-}
-async function receiveSignal(from, data) {
-  const person = activeRoom?.members.has(from) ? { id: from, name: activeRoom.members.get(from) } : null;
-  if (!person) return;
-  if (!peers.has(from)) createPeer(person, false);
-  const entry = peers.get(from);
-  if (!entry) return;
-  try {
-    if (data.description) {
-      await entry.pc.setRemoteDescription(data.description);
-      const candidates = pendingIce.get(from) || [];
-      for (const candidate of candidates) await entry.pc.addIceCandidate(candidate);
-      pendingIce.set(from, []);
-      if (data.description.type === "offer") {
-        const answer = await entry.pc.createAnswer();
-        await entry.pc.setLocalDescription(answer);
-        send({ type: "signal", to: from, data: { description: entry.pc.localDescription.toJSON() } });
-      }
-    } else if (data.candidate) {
-      if (entry.pc.remoteDescription) await entry.pc.addIceCandidate(data.candidate);
-      else pendingIce.get(from)?.push(data.candidate);
-    }
-  } catch (error) {
-    console.warn("WebRTC signaling issue", error);
-  }
 }
 function appendMessage(id, name, text, own, time = Date.now()) {
   const container = $("#chat-messages");
@@ -185,11 +159,12 @@ function appendMessage(id, name, text, own, time = Date.now()) {
   container.scrollTop = container.scrollHeight;
 }
 function leaveView() {
-  peers.forEach((entry) => entry.pc.close());
-  peers.clear();
-  pendingIce.clear();
+  clearTimeout(joinTimer);
+  try { trysteroRoom?.leave(); } catch {}
+  trysteroRoom = null;
+  sendChat = null;
+  sendHello = null;
   activeRoom = null;
-  selfId = "";
   roomView.classList.add("hidden");
   lobbyView.classList.remove("hidden");
   $("#chat-messages").replaceChildren();
@@ -198,79 +173,39 @@ function leaveView() {
 
 $("#create-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const displayName = $("#display-name").value.trim();
-  $("#lobby-error").textContent = "";
-  if (!displayName) {
-    $("#lobby-error").textContent = "Sohbette görünecek adını yaz.";
-    $("#display-name").focus();
-    return;
-  }
-  window.meetUsername = safeName(displayName);
-  send({ type: "create-room", name: $("#room-name").value, displayName: window.meetUsername });
+  if (activeRoom || !getDisplayName()) return;
+  connectRoom(codeFor(), safeName($("#room-name").value.trim() || "Yeni oda"), true);
 });
 $("#join-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  requestJoin($("#room-code").value);
+  if (activeRoom || !getDisplayName()) return;
+  const code = $("#room-code").value.trim();
+  if (code.length !== 6) {
+    $("#lobby-error").textContent = "Oda kodu 6 karakter olmalı.";
+    return;
+  }
+  $("#lobby-error").textContent = "Odaya bağlanılıyor…";
+  connectRoom(code, "Oda", false);
+  joinTimer = setTimeout(() => {
+    leaveView();
+    $("#lobby-error").textContent = "Bu kodla açık bir oda bulunamadı. Oda sahibinin sayfası açık olmalı.";
+  }, JOIN_TIMEOUT_MS);
 });
 $("#room-code").addEventListener("input", (event) => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6); });
-$("#leave-button").addEventListener("click", () => { send({ type: "leave-room" }); leaveView(); });
+$("#leave-button").addEventListener("click", leaveView);
 $("#copy-code").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(activeRoom.code); showToast("Oda kodu kopyalandı"); }
   catch { showToast("Oda kodu: " + activeRoom.code); }
 });
 $("#chat-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!activeRoom) return;
+  if (!activeRoom?.started || !sendChat) return;
   const input = $("#chat-input");
   const text = input.value.trim().slice(0, 500);
   if (!text) return;
-  const name = window.meetUsername || "Sen";
-  peers.forEach((entry) => { if (entry.channel?.readyState === "open") entry.channel.send(JSON.stringify({ type: "chat", name, text, time: Date.now() })); });
-  appendMessage(selfId, name, text, true);
+  sendChat.send({ text, time: Date.now() });
+  appendMessage("self", window.meetUsername || "Sen", text, true);
   input.value = "";
   input.focus();
 });
-
-async function connect() {
-  try {
-    if (!window.WebsimSocket) throw new Error("WebRTC oda bağlantısı kullanılamıyor.");
-    socket = await WebsimSocket.joinRoom();
-    socket.onmessage = (event) => {
-      let data;
-      try { data = JSON.parse(event.data); } catch { return; }
-      if (data.type === "joined") startRoom(data);
-      if (data.type === "member-joined" && activeRoom) {
-        activeRoom.members.set(data.member.id, safeName(data.member.name));
-        renderPeople();
-      }
-      if (data.type === "member-left" && activeRoom) {
-        activeRoom.members.delete(data.id);
-        removePeer(data.id);
-        renderPeople();
-      }
-      if (data.type === "signal") receiveSignal(data.from, data.data);
-      if (data.type === "left-room") leaveView();
-      if (data.type === "error") {
-        if (activeRoom) $("#room-error").textContent = data.message;
-        else $("#lobby-error").textContent = data.message;
-      }
-    };
-    socket.onreconnect = () => {
-      setConnection("Yeniden bağlanıyor", false);
-      if (activeRoom) {
-        leaveView();
-        showToast("Bağlantı yenilendi. Odalar geçicidir; yeni bir oda açabilirsin.");
-      }
-    };
-    socket.onclose = (event) => {
-      setConnection("Bağlantı kesildi", false);
-      if (event?.reason) $("#lobby-error").textContent = event.reason;
-    };
-    setConnection("Bağlı", true);
-  } catch (error) {
-    setConnection("Bağlantı yok", false);
-    $("#lobby-error").textContent = error?.message || "Sohbet sunucusuna bağlanılamadı.";
-  }
-}
-connect();
-window.websim?.screenshotReady?.();
+setConnection("Hazır", true);

@@ -1,59 +1,42 @@
 <!doctype html>
-<html lang="tr" w-tid="1">
-<head w-tid="3">
-  
-
-<link rel="stylesheet" href="https://api.websim.com/fonts.css?v=ac662667763e62e911d6fdd2e3d632470badf712">
-<style class="websim-injected websim-ios-mobile-fix">
-/* iOS zoom prevention and overscroll behavior - injected by WebSim */
-html, body {
-  touch-action: pan-x pan-y;
-  -webkit-text-size-adjust: 100%;
-  overscroll-behavior: none;
-  overscroll-behavior-y: none;
-}
-input, textarea, select {
-  font-size: max(1rem, 16px) !important;
-}
-</style>
-<script class="websim-injected">__WEBSIM_DATA__={"home":false,"hostOrigin":"https://websim.com","apiOrigin":"https://api.websim.com","isTopLevelFrame":false,"project_id":"b9u4zc6qetkev014a656","preview":true,"activityCaptureMode":"on","route":{"type":"project","id":"b9u4zc6qetkev014a656"},"baseUrl":"https://websim.com/p/b9u4zc6qetkev014a656"}</script>
-<script class="websim-injected" src="https://api.websim.com/dist/index.js?v=ac662667763e62e911d6fdd2e3d632470badf712"></script>
-<meta charset="utf-8" w-tid="5"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1" w-tid="7"/>
-  <meta name="theme-color" content="#f5f4f0" w-tid="9"/>
-  <title w-tid="11">Devdex Meet</title>
-  <link rel="stylesheet" href="style.css" w-tid="13"/>
-  <script type="module" src="app.js" w-tid="15"></script>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4f0">
+  <title>Devdex Meet</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
 </head>
-<body w-tid="17">
-  <main id="app" class="shell" w-tid="19">
-    <span id="connection-state" class="sr-only" aria-live="polite" w-tid="21">Bağlanıyor</span>
-    <section id="lobby" class="lobby-view" w-tid="23">
-      <div class="intro" w-tid="25"><div class="center-brand" aria-label="Devdex Meet" w-tid="27"><span class="brand-mark" w-tid="29"><i w-tid="31"></i><i w-tid="33"></i><i w-tid="35"></i></span><span w-tid="37">devdex<span class="brand-light" w-tid="39"> meet</span></span></div><div class="display-name-field" w-tid="41"><label class="field-label" for="display-name" w-tid="43">Görünen ad</label><input id="display-name" maxlength="24" placeholder="Adını yaz" autocomplete="nickname" required w-tid="45"/></div></div>
-      <div class="action-grid" w-tid="47">
-        <form id="create-form" class="action-card create-card" w-tid="49">
-          <div class="card-icon create-icon" w-tid="51"><svg viewbox="0 0 24 24" aria-hidden="true" w-tid="53"><path d="M12 5v14M5 12h14" w-tid="55"/></svg></div>
-          <div class="card-heading" w-tid="57"><h2 w-tid="59">Yeni oda</h2></div>
-          <label class="field-label" for="room-name" w-tid="61">Oda adı</label>
-          <input id="room-name" maxlength="36" placeholder="Örn. Tasarım ekibi" autocomplete="off" w-tid="63"/>
-          <button class="primary-button" type="submit" w-tid="65">Oda oluştur <span aria-hidden="true" w-tid="67">↗</span></button>
+<body>
+  <main id="app" class="shell">
+    <span id="connection-state" class="sr-only" aria-live="polite">Bağlanıyor</span>
+    <section id="lobby" class="lobby-view">
+      <div class="intro"><div class="center-brand" aria-label="Devdex Meet"><span class="brand-mark"><i></i><i></i><i></i></span><span>devdex<span class="brand-light"> meet</span></span></div><div class="display-name-field"><label class="field-label" for="display-name">Görünen ad</label><input id="display-name" maxlength="24" placeholder="Adını yaz" autocomplete="nickname" required/></div></div>
+      <div class="action-grid">
+        <form id="create-form" class="action-card create-card">
+          <div class="card-icon create-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></div>
+          <div class="card-heading"><h2>Yeni oda</h2></div>
+          <label class="field-label" for="room-name">Oda adı</label>
+          <input id="room-name" maxlength="36" placeholder="Örn. Tasarım ekibi" autocomplete="off"/>
+          <button class="primary-button" type="submit">Oda oluştur <span aria-hidden="true">↗</span></button>
         </form>
-        <form id="join-form" class="action-card join-card" w-tid="69">
-          <div class="card-icon join-icon" w-tid="71"><svg viewbox="0 0 24 24" aria-hidden="true" w-tid="73"><path d="M9 15 15 9M8 8l-2 2a4 4 0 0 0 6 6l2-2M16 16l2-2a4 4 0 0 0-6-6l-2 2" w-tid="75"/></svg></div>
-          <div class="card-heading" w-tid="77"><h2 w-tid="79">Odaya katıl</h2></div>
-          <label class="field-label" for="room-code" w-tid="81">Oda kodu</label>
-          <input id="room-code" class="code-input" maxlength="6" placeholder="ÖRN. A7K2QX" autocomplete="off" autocapitalize="characters" w-tid="83"/>
-          <button class="secondary-button" type="submit" w-tid="85">Katıl <span aria-hidden="true" w-tid="87">→</span></button>
+        <form id="join-form" class="action-card join-card">
+          <div class="card-icon join-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15 15 9M8 8l-2 2a4 4 0 0 0 6 6l2-2M16 16l2-2a4 4 0 0 0-6-6l-2 2"/></svg></div>
+          <div class="card-heading"><h2>Odaya katıl</h2></div>
+          <label class="field-label" for="room-code">Oda kodu</label>
+          <input id="room-code" class="code-input" maxlength="6" placeholder="ÖRN. A7K2QX" autocomplete="off" autocapitalize="characters"/>
+          <button class="secondary-button" type="submit">Katıl <span aria-hidden="true">→</span></button>
         </form>
       </div>
-      <p id="lobby-error" class="error-line" role="status" w-tid="89"></p>
+      <p id="lobby-error" class="error-line" role="status"></p>
     </section>
-    <section id="room-view" class="room-view hidden" w-tid="91">
-      <div class="room-header" w-tid="93"><button id="leave-button" class="back-button" aria-label="Odalara dön" w-tid="95">←</button><div class="room-title-wrap" w-tid="97"><div class="room-heading-line" w-tid="99"><span class="live-pill" w-tid="101"><i w-tid="103"></i> CANLI</span><h1 id="room-title" w-tid="105">Oda</h1></div><div class="room-subtitle" w-tid="107"><span id="room-code-display" w-tid="109"></span><button id="copy-code" class="copy-button" w-tid="111">Kodu kopyala</button></div></div><div class="online-count" w-tid="113"><span class="state-dot" w-tid="115"></span><strong id="participant-count" w-tid="117">1</strong><span w-tid="119">katılımcı</span></div></div>
-      <div class="room-body" w-tid="121"><aside class="people-panel" w-tid="123"><div class="panel-label" w-tid="125">ODADAKİLER <span id="people-count" w-tid="127">1</span></div><div id="people-list" class="people-list" w-tid="129"></div><div class="peer-status" w-tid="131"><span class="state-dot" w-tid="133"></span><span id="peer-status-text" w-tid="135">Bağlantı kuruluyor</span></div></aside><section class="chat-panel" w-tid="137"><div id="chat-messages" class="chat-messages" aria-live="polite" w-tid="139"><div class="chat-empty" w-tid="141"><div class="chat-empty-icon" w-tid="143">✳</div><strong w-tid="145">Sohbet başladı</strong><span w-tid="147">İlk mesajı sen gönder.</span></div></div><form id="chat-form" class="chat-form" w-tid="149"><input id="chat-input" maxlength="500" placeholder="Mesajını yaz…" autocomplete="off" aria-label="Mesajın" w-tid="151"/><button type="submit" aria-label="Mesaj gönder" w-tid="153"><svg viewbox="0 0 24 24" aria-hidden="true" w-tid="155"><path d="m5 12 14-7-4 14-3-6-7-1zM12 13l7-8" w-tid="157"/></svg></button></form><div class="chat-footnote" w-tid="159">Enter ile gönder <span w-tid="161">·</span> Uçtan uca, eşler arası</div></section></div>
-      <p id="room-error" class="error-line room-error" role="status" w-tid="163"></p>
+    <section id="room-view" class="room-view hidden">
+      <div class="room-header"><button id="leave-button" class="back-button" aria-label="Odalara dön">←</button><div class="room-title-wrap"><div class="room-heading-line"><span class="live-pill"><i></i> CANLI</span><h1 id="room-title">Oda</h1></div><div class="room-subtitle"><span id="room-code-display"></span><button id="copy-code" class="copy-button">Kodu kopyala</button></div></div><div class="online-count"><span class="state-dot"></span><strong id="participant-count">1</strong><span>katılımcı</span></div></div>
+      <div class="room-body"><aside class="people-panel"><div class="panel-label">ODADAKİLER <span id="people-count">1</span></div><div id="people-list" class="people-list"></div><div class="peer-status"><span class="state-dot"></span><span id="peer-status-text">Bağlantı kuruluyor</span></div></aside><section class="chat-panel"><div id="chat-messages" class="chat-messages" aria-live="polite"><div class="chat-empty"><div class="chat-empty-icon">✳</div><strong>Sohbet başladı</strong><span>İlk mesajı sen gönder.</span></div></div><form id="chat-form" class="chat-form"><input id="chat-input" maxlength="500" placeholder="Mesajını yaz…" autocomplete="off" aria-label="Mesajın"/><button type="submit" aria-label="Mesaj gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1zM12 13l7-8"/></svg></button></form><div class="chat-footnote">Enter ile gönder <span>·</span> Uçtan uca, eşler arası</div></section></div>
+      <p id="room-error" class="error-line room-error" role="status"></p>
     </section>
   </main>
-  <div id="toast" class="toast" role="status" w-tid="165"></div>
+  <div id="toast" class="toast" role="status"></div>
 </body>
 </html>
