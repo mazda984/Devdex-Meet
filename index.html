@@ -32,16 +32,43 @@
       <p id="lobby-error" class="error-line" role="status"></p>
     </section>
     <section id="room-view" class="room-view hidden">
-      <div class="room-header"><button id="leave-button" class="back-button" aria-label="Odalara dön">←</button><div class="room-title-wrap"><div class="room-heading-line"><span class="live-pill"><i></i> CANLI</span><h1 id="room-title">Oda</h1></div><div class="room-subtitle"><span id="room-code-display"></span><button id="copy-code" class="copy-button">Kodu kopyala</button></div></div><div class="online-count"><span class="state-dot"></span><strong id="participant-count">1</strong><span>katılımcı</span></div></div>
-      <div class="call-bar" role="toolbar" aria-label="Arama kontrolleri">
-        <button id="btn-mic" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Mikrofon</span></button>
-        <button id="btn-cam" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3zM16 11l5-3v8l-5-3"/></svg><span>Kamera</span></button>
-        <button id="btn-screen" class="call-btn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>Ekran paylaş</span></button>
+      <div class="room-header">
+        <div class="room-title-wrap"><div class="room-heading-line"><span class="live-pill"><i></i> CANLI</span><h1 id="room-title">Oda</h1></div><div class="room-subtitle"><span id="room-code-display"></span><button id="copy-code" class="copy-button" type="button">Kodu kopyala</button></div></div>
+        <div class="online-count"><span class="state-dot"></span><strong id="participant-count">1</strong><span>katılımcı</span></div>
       </div>
-      <div id="stage" class="stage hidden" aria-live="polite"></div>
-      <div id="audio-sink" class="sr-only"></div>
-      <div class="room-body"><aside class="people-panel"><div class="panel-label">ODADAKİLER <span id="people-count">1</span></div><div id="people-list" class="people-list"></div><div class="peer-status"><span class="state-dot"></span><span id="peer-status-text">Bağlantı kuruluyor</span></div></aside><section class="chat-panel"><div id="chat-messages" class="chat-messages" aria-live="polite"><div class="chat-empty"><div class="chat-empty-icon">✳</div><strong>Sohbet başladı</strong><span>İlk mesajı sen gönder.</span></div></div><form id="chat-form" class="chat-form"><input id="chat-input" maxlength="500" placeholder="Mesajını yaz…" autocomplete="off" aria-label="Mesajın"/><button type="submit" aria-label="Mesaj gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1zM12 13l7-8"/></svg></button></form><div class="chat-footnote">Enter ile gönder <span>·</span> Uçtan uca, eşler arası</div></section></div>
+      <div class="meet-body">
+        <div id="stage" class="stage">
+          <div id="spotlight" class="spotlight hidden"></div>
+          <div id="tiles" class="tiles"></div>
+        </div>
+        <aside id="side-panel" class="side-panel closed">
+          <div class="side-head">
+            <button class="side-tab active" type="button" data-tab="chat">Sohbet</button>
+            <button class="side-tab" type="button" data-tab="people">Kişiler <span id="people-count">1</span></button>
+            <button id="side-close" class="side-close" type="button" aria-label="Paneli kapat">×</button>
+          </div>
+          <div id="chat-view" class="side-view chat-panel">
+            <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="chat-empty"><div class="chat-empty-icon">✳</div><strong>Sohbet başladı</strong><span>İlk mesajı sen gönder.</span></div></div>
+            <form id="chat-form" class="chat-form"><input id="chat-input" maxlength="500" placeholder="Mesajını yaz…" autocomplete="off" aria-label="Mesajın"/><button type="submit" aria-label="Mesaj gönder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 14-7-4 14-3-6-7-1zM12 13l7-8"/></svg></button></form>
+            <div class="chat-footnote">Enter ile gönder <span>·</span> Uçtan uca, eşler arası</div>
+          </div>
+          <div id="people-view" class="side-view people-view hidden">
+            <div class="panel-label">ODADAKİLER</div>
+            <div id="people-list" class="people-list"></div>
+            <div class="peer-status"><span class="state-dot"></span><span id="peer-status-text">Bağlantı kuruluyor</span></div>
+          </div>
+        </aside>
+      </div>
+      <div class="call-bar" role="toolbar" aria-label="Arama kontrolleri">
+        <button id="btn-mic" class="call-btn" type="button" title="Mikrofon" aria-label="Mikrofon" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
+        <button id="btn-cam" class="call-btn" type="button" title="Kamera" aria-label="Kamera" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H3zM16 11l5-3v8l-5-3"/></svg></button>
+        <button id="btn-screen" class="call-btn" type="button" title="Ekran paylaş" aria-label="Ekran paylaş" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg></button>
+        <button id="btn-chat" class="call-btn" type="button" title="Sohbet" aria-label="Sohbet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span id="chat-badge" class="badge hidden">0</span></button>
+        <button id="btn-people" class="call-btn" type="button" title="Kişiler" aria-label="Kişiler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19a6 6 0 0 1 12 0M16 11a2.5 2.5 0 1 0 0-5M17 19a5 5 0 0 0-2-4"/></svg></button>
+        <button id="leave-button" class="call-btn leave" type="button" title="Ayrıl" aria-label="Odadan ayrıl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c5-5 13-5 18 0l-3 3-3-2v-3a10 10 0 0 0-6 0v3l-3 2z"/></svg></button>
+      </div>
       <p id="room-error" class="error-line room-error" role="status"></p>
+      <div id="audio-sink" class="sr-only"></div>
     </section>
   </main>
   <div id="toast" class="toast" role="status"></div>
